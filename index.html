@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clucker - Chicken Cook Timer PWA</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#FF9800">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #1A1613;
+      --card-bg: #26201B;
+      --primary: #FF9800;
+      --primary-dark: #E65100;
+      --accent: #FFD54F;
+      --text: #F5EFEA;
+      --text-secondary: #B0A298;
+      --border: #3A312A;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding-bottom: 80px; min-height: 100vh; overflow-x: hidden; }
+
+    /* PWA Install Banner */
+    .install-banner {
+      background: linear-gradient(90deg, #E65100, #FF9800);
+      color: #FFF; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+      font-weight: 600; font-size: 13px; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .install-banner button {
+      background: white; color: #E65100; border: none; padding: 6px 14px; border-radius: 20px;
+      font-weight: bold; font-size: 12px; cursor: pointer; transition: 0.2s;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(180deg, #E65100 0%, #FF9800 100%);
+      padding: 20px 16px; border-bottom-left-radius: 24px; border-bottom-right-radius: 24px;
+      text-align: center; position: relative;
+    }
+    .brand { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 4px; }
+    .brand-logo { width: 52px; height: 52px; background: white; border-radius: 50%; padding: 4px; border: 3px solid #FFF3E0; }
+    .brand h1 { font-size: 28px; font-weight: 800; letter-spacing: 1px; color: #FFF; text-shadow: 1px 2px 4px rgba(0,0,0,0.2); }
+    .brand-subtitle { font-size: 12px; color: #FFF3E0; font-weight: 500; text-transform: uppercase; letter-spacing: 1.5px; }
+    .preset-badge {
+      display: inline-block; background: rgba(0,0,0,0.25); color: #FFF; font-size: 10px; font-weight: bold;
+      padding: 3px 10px; border-radius: 12px; margin-top: 8px; border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .container { padding: 16px; max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+    h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-secondary); margin-bottom: 10px; }
+
+    /* Section Cards */
+    .section-card { background: var(--card-bg); border-radius: 16px; padding: 16px; border: 1px solid var(--border); }
+
+    /* Horizontal Cut Picker */
+    .cut-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .cut-scroll::-webkit-scrollbar { display: none; }
+    .cut-btn {
+      flex: 0 0 auto; background: #2E2721; border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 16px; color: var(--text-secondary); cursor: pointer; text-align: center;
+      transition: 0.2s; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px;
+    }
+    .cut-btn.active { background: var(--primary); color: #FFF; border-color: var(--primary); box-shadow: 0 4px 12px rgba(255,152,0,0.25); }
+
+    /* Cooking Method Grid */
+    .method-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .method-btn {
+      background: #2E2721; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      color: var(--text-secondary); cursor: pointer; text-align: left; transition: 0.2s;
+    }
+    .method-btn.active {
+      background: rgba(255, 152, 0, 0.1); border: 2px solid var(--primary); color: var(--text);
+    }
+    .method-btn .method-title { font-weight: 700; font-size: 14px; color: #FFF; margin-bottom: 2px; }
+    .method-btn .method-sub { font-size: 11px; color: var(--accent); }
+
+    /* Weight & Controls */
+    .slider-group { display: flex; flex-direction: column; gap: 12px; }
+    .weight-row { display: flex; justify-content: space-between; align-items: center; }
+    .weight-display { font-size: 22px; font-weight: 800; color: #FFF; }
+    .weight-display span { font-size: 14px; color: var(--text-secondary); font-weight: 500; }
+    .btn-counter {
+      width: 36px; height: 36px; border-radius: 50%; border: none; background: #3E342D; color: #FFF;
+      font-size: 18px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .slider-input {
+      width: 100%; -webkit-appearance: none; height: 6px; border-radius: 3px; background: #3E342D; outline: none;
+    }
+    .slider-input::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--primary); cursor: pointer;
+    }
+
+    .meta-row {
+      display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary);
+      border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px;
+    }
+
+    /* Toggle switches */
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 13px; }
+    .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #3E342D; transition: .3s; border-radius: 24px; }
+    .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .3s; border-radius: 50%; }
+    input:checked + .slider { background-color: var(--primary); }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    /* Timer Dashboard Card */
+    .timer-card { background: #2A1E16; border: 1.5px solid rgba(255,152,0,0.3); border-radius: 18px; padding: 20px; text-align: center; }
+    .timer-header { font-size: 13px; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 12px; }
+    
+    .timer-circle-box { position: relative; width: 170px; height: 170px; margin: 0 auto 16px; }
+    .timer-svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+    .timer-svg circle { fill: none; stroke-width: 10; stroke-linecap: round; }
+    .timer-svg .bg-ring { stroke: #3E291C; }
+    .timer-svg .progress-ring { stroke: var(--primary); stroke-dasharray: 471; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+    
+    .timer-display {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      font-size: 32px; font-weight: 800; font-family: monospace; color: #FFF;
+    }
+
+    .timer-actions { display: flex; gap: 10px; justify-content: center; margin-bottom: 16px; }
+    .btn-main {
+      flex: 1; background: var(--primary); border: none; color: #FFF; font-weight: 800;
+      padding: 14px; border-radius: 12px; font-size: 15px; cursor: pointer; transition: 0.2s;
+    }
+    .btn-main:active { background: var(--primary-dark); }
+    .btn-secondary {
+      background: #3E291C; border: 1px solid var(--border); color: var(--text-secondary);
+      font-weight: 700; padding: 14px 20px; border-radius: 12px; font-size: 14px; cursor: pointer;
+    }
+
+    /* Basting / Event Timeline */
+    .timeline { text-align: left; background: #221710; border-radius: 12px; padding: 12px 16px; margin-top: 10px; }
+    .timeline-item { display: flex; gap: 12px; padding: 8px 0; border-left: 2px dashed #4E3626; margin-left: 6px; padding-left: 14px; position: relative; }
+    .timeline-item::before {
+      content: ''; position: absolute; left: -6px; top: 12px; width: 10px; height: 10px;
+      border-radius: 50%; background: var(--accent);
+    }
+    .timeline-item.done { color: var(--text-secondary); opacity: 0.6; }
+    .timeline-item.done::before { background: #555; }
+    .timeline-time { font-weight: 700; font-size: 13px; color: var(--accent); min-width: 55px; }
+    .timeline-desc { font-size: 13px; color: var(--text); }
+
+    /* Trivia Card */
+    .trivia-card {
+      background: #FFF3E0; color: #5D4037; border-radius: 16px; padding: 16px;
+      border: 2px solid #FFE082; display: flex; gap: 14px; align-items: flex-start;
+    }
+    .trivia-icon-box {
+      width: 52px; height: 52px; background: #FFB300; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 24px;
+    }
+    .trivia-content { flex: 1; }
+    .trivia-title { font-weight: 800; font-size: 12px; text-transform: uppercase; color: #E65100; margin-bottom: 4px; }
+    .trivia-text { font-size: 13px; line-height: 1.4; margin-bottom: 8px; font-weight: 500; }
+    .trivia-next {
+      background: #E65100; color: white; border: none; padding: 4px 10px; border-radius: 12px;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Navigation Bar */
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #1C1612;
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 99;
+    }
+    .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-secondary); font-size: 10px; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .nav-item i { font-size: 18px; margin-bottom: 4px; }
+    .nav-item.active { color: var(--primary); }
+  </style>
+</head>
+<body>
+
+  <!-- PWA Install Prompt -->
+  <div class="install-banner" id="installBanner" style="display: none;">
+    <span>⚡ Add <strong>Clucker</strong> to your home screen!</span>
+    <button id="installBtn">Install App</button>
+  </div>
+
+  <header>
+    <div class="brand">
+      <!-- Embedded rubber chicken logo inspired by REFEF11005.jpg -->
+      <svg class="brand-logo" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="46" fill="#FFF275"/>
+        <path d="M50 35 C52 22, 60 18, 52 10 C46 15, 48 22, 50 35 Z" fill="#D32F2F"/>
+        <path d="M48 16 C55 10, 52 2, 44 8 C40 12, 44 16, 48 16 Z" fill="#D32F2F"/>
+        <ellipse cx="44" cy="28" rx="4" ry="5" fill="#FFF"/>
+        <circle cx="44" cy="28" r="2" fill="#000"/>
+        <ellipse cx="56" cy="28" rx="4" ry="5" fill="#FFF"/>
+        <circle cx="56" cy="28" r="2" fill="#000"/>
+        <path d="M44 38 C44 48, 56 48, 56 38 Z" fill="#D32F2F"/>
+        <ellipse cx="50" cy="42" rx="4" ry="3" fill="#FFE082"/>
+        <path d="M45 52 C45 48, 55 48, 55 52 L50 56 Z" fill="#D32F2F"/>
+        <path d="M40 50 C42 42, 58 42, 60 50 L50 90 Z" fill="#FBC02D"/>
+        <path d="M46 56 L54 56 L53 58 L47 58 Z" fill="#D32F2F"/>
+      </svg>
+      <h1>CLUCKER</h1>
+    </div>
+    <div class="brand-subtitle">The Chicken Cook Timer & Basting Assistant</div>
+    <span class="preset-badge"><i class="fa-solid fa-fire"></i> Custom Roasting Preset: 170°C • Baste Every 40m</span>
+  </header>
+
+  <div class="container">
+    
+    <!-- Cut Selector -->
+    <div class="section-card">
+      <h3>1. Chicken Cut & Type</h3>
+      <div class="cut-scroll">
+        <button class="cut-btn active" onclick="setCut('whole')">
+          <i class="fa-solid fa-drumstick-bite"></i> Whole Bird (Roast)
+        </button>
+        <button class="cut-btn" onclick="setCut('breasts')">
+          <i class="fa-solid fa-egg"></i> Breasts
+        </button>
+        <button class="cut-btn" onclick="setCut('thighs')">
+          <i class="fa-solid fa-bone"></i> Thighs / Legs
+        </button>
+        <button class="cut-btn" onclick="setCut('wings')">
+          <i class="fa-solid fa-dove"></i> Wings
+        </button>
+      </div>
+    </div>
+
+    <!-- Cooking Method -->
+    <div class="section-card">
+      <h3>2. Cooking Method</h3>
+      <div class="method-grid">
+        <div class="method-btn active" id="method-roast">
+          <div class="method-title"><i class="fa-solid fa-temperature-arrow-up"></i> Roast / Oven</div>
+          <div class="method-sub">170°C • Slow Roast (User Preset)</div>
+        </div>
+        <div class="method-btn" onclick="alert('Roast mode selected for 170°C basting.')">
+          <div class="method-title"><i class="fa-solid fa-wind"></i> Air Fry</div>
+          <div class="method-sub">180°C • Quick Crisp</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weight & Settings -->
+    <div class="section-card">
+      <h3>3. Weight & Preferences</h3>
+      <div class="slider-group">
+        <div class="weight-row">
+          <span style="font-size: 14px; font-weight: 600;">Weight:</span>
+          <div class="weight-display">
+            <span id="weightText">2.0</span> <span>kg</span>
+            <span style="font-size: 12px; color: var(--text-secondary); margin-left: 8px;" id="lbsText">(4.4 lbs)</span>
+          </div>
+          <div>
+            <button class="btn-counter" onclick="adjustWeight(-0.1)">-</button>
+            <button class="btn-counter" onclick="adjustWeight(0.1)">+</button>
+          </div>
+        </div>
+        <input type="range" class="slider-input" id="weightSlider" min="0.8" max="4.0" step="0.1" value="2.0" oninput="onWeightChange(this.value)">
+        
+        <div class="meta-row">
+          <span><i class="fa-solid fa-gauge-high"></i> Oven Temp: <strong>170°C</strong></span>
+          <span><i class="fa-solid fa-thermometer"></i> Target Internal: <strong>75°C (165°F)</strong></span>
+        </div>
+
+        <div class="toggle-row">
+          <span><i class="fa-solid fa-bell"></i> Basting Alarms (Every 40 mins)</span>
+          <label class="switch">
+            <input type="checkbox" id="bastingToggle" checked onchange="updateCalculations()">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <span><i class="fa-solid fa-hourglass-start"></i> Resting Timer (15 mins post-cook)</span>
+          <label class="switch">
+            <input type="checkbox" id="restToggle" checked onchange="updateCalculations()">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Active Timer Dashboard -->
+    <div class="timer-card">
+      <div class="timer-header">Estimated Roast Time: <span id="totalTimeEstimate">1h 55m</span></div>
+      
+      <div class="timer-circle-box">
+        <svg class="timer-svg" viewBox="0 0 160 160">
+          <circle class="bg-ring" cx="80" cy="80" r="75"></circle>
+          <circle class="progress-ring" id="progressRing" cx="80" cy="80" r="75"></circle>
+        </svg>
+        <div class="timer-display" id="timerClock">01:55:00</div>
+      </div>
+
+      <div class="timer-actions">
+        <button class="btn-main" id="startBtn" onclick="toggleTimer()"><i class="fa-solid fa-play"></i> START TIMER</button>
+        <button class="btn-secondary" onclick="resetTimer()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+      </div>
+
+      <!-- Basting Alert & Done Timeline -->
+      <div class="timeline" id="timelineContainer">
+        <!-- Generated dynamically -->
+      </div>
+    </div>
+
+    <!-- Trivia -->
+    <div class="trivia-card">
+      <div class="trivia-icon-box">🐔</div>
+      <div class="trivia-content">
+        <div class="trivia-title">Clucker Chicken Trivia</div>
+        <div class="trivia-text" id="triviaText">Did you know? Chickens are the closest living relatives to the Tyrannosaurus Rex! Scientists confirmed this in 2007 by analyzing collagen proteins from T-Rex fossil bones.</div>
+        <button class="trivia-next" onclick="nextTrivia()">Next Fact <i class="fa-solid fa-arrow-right"></i></button>
+      </div>
+    </div>
+
+  </div>
+
+  <nav>
+    <a href="#" class="nav-item active"><i class="fa-solid fa-fire-burner"></i>Cook</a>
+    <a href="#" class="nav-item" onclick="alert('Alarms setup screen')"><i class="fa-solid fa-bell"></i>Alarms</a>
+    <a href="#" class="nav-item" onclick="alert('Cut guides & temperatures')"><i class="fa-solid fa-book-open"></i>Guide</a>
+    <a href="#" class="nav-item" onclick="nextTrivia()"><i class="fa-solid fa-lightbulb"></i>Trivia</a>
+    <a href="#" class="nav-item" onclick="alert('Settings & Units')"><i class="fa-solid fa-gear"></i>Settings</a>
+  </nav>
+
+  <script>
+    // State variables
+    let weight = 2.0; // kg
+    let totalMinutes = 115; // 1h 55m for 2.0kg at 170°C (~45 mins/kg + 25 mins)
+    let timeRemainingSeconds = totalMinutes * 60;
+    let timerInterval = null;
+    let isRunning = false;
+    let bastingIntervalMinutes = 40;
+
+    const triviaList = [
+      "Chickens are the closest living relatives to the Tyrannosaurus Rex, confirmed by analyzing fossilized bone collagen proteins!",
+      "Chickens can recognize over 100 distinct faces, both of other chickens and of humans who care for them.",
+      "The longest recorded flight of a chicken was 13 seconds, traveling a distance of 301 feet.",
+      "Chickens have complex communication with over 30 distinct vocalizations for warning, food, and social signaling.",
+      "A mother hen clucks to her chicks before they hatch, and the unhatched chicks chirp back through their shells!",
+      "Roasting at 170°C keeps meat juicy while melting connective tissue. Resting 15-20 minutes redistributes the natural juices!"
+    ];
+    let triviaIndex = 0;
+
+    function nextTrivia() {
+      triviaIndex = (triviaIndex + 1) % triviaList.length;
+      document.getElementById('triviaText').innerText = triviaList[triviaIndex];
+    }
+
+    function onWeightChange(val) {
+      weight = parseFloat(val);
+      document.getElementById('weightText').innerText = weight.toFixed(1);
+      document.getElementById('lbsText').innerText = `(${(weight * 2.20462).toFixed(1)} lbs)`;
+      updateCalculations();
+    }
+
+    function adjustWeight(amount) {
+      const slider = document.getElementById('weightSlider');
+      let newVal = Math.max(0.8, Math.min(4.0, weight + amount));
+      slider.value = newVal;
+      onWeightChange(newVal);
+    }
+
+    function updateCalculations() {
+      // 170°C Roasting formula: ~45 min per kg + 25 min base time
+      let baseMin = Math.round(weight * 45 + 25);
+      totalMinutes = baseMin;
+      
+      const hours = Math.floor(totalMinutes / 60);
+      const mins = totalMinutes % 60;
+      document.getElementById('totalTimeEstimate').innerText = `${hours}h ${mins}m`;
+      
+      if (!isRunning) {
+        timeRemainingSeconds = totalMinutes * 60;
+        updateClockDisplay();
+      }
+      
+      renderTimeline();
+    }
+
+    function renderTimeline() {
+      const includeBasting = document.getElementById('bastingToggle').checked;
+      const includeResting = document.getElementById('restToggle').checked;
+      const container = document.getElementById('timelineContainer');
+      container.innerHTML = '';
+
+      let timelineEvents = [];
+
+      if (includeBasting) {
+        for (let t = bastingIntervalMinutes; t < totalMinutes; t += bastingIntervalMinutes) {
+          const h = Math.floor(t / 60);
+          const m = t % 60;
+          const label = h > 0 ? `${h}h ${m}m` : `${m}m`;
+          timelineEvents.push({ time: t, label: label, desc: `🔔 Baste bird with juices & butter` });
+        }
+      }
+
+      timelineEvents.push({
+        time: totalMinutes,
+        label: `${Math.floor(totalMinutes/60)}h ${totalMinutes%60}m`,
+        desc: `🚨 Roast done! Check internal temp (75°C)`
+      });
+
+      if (includeResting) {
+        timelineEvents.push({
+          time: totalMinutes + 15,
+          label: `+15m`,
+          desc: `⏱️ Rest bird (Juices redistribute)`
+        });
+      }
+
+      timelineEvents.forEach(ev => {
+        const item = document.createElement('div');
+        item.className = 'timeline-item';
+        item.innerHTML = `
+          <div class="timeline-time">${ev.label}</div>
+          <div class="timeline-desc">${ev.desc}</div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function updateClockDisplay() {
+      const h = Math.floor(timeRemainingSeconds / 3600);
+      const m = Math.floor((timeRemainingSeconds % 3600) / 60);
+      const s = timeRemainingSeconds % 60;
+      document.getElementById('timerClock').innerText = 
+        `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+      // Update ring
+      const totalSec = totalMinutes * 60;
+      const progress = timeRemainingSeconds / totalSec;
+      const offset = 471 * (1 - progress);
+      document.getElementById('progressRing').style.strokeDashoffset = offset;
+    }
+
+    function toggleTimer() {
+      const startBtn = document.getElementById('startBtn');
+      if (isRunning) {
+        clearInterval(timerInterval);
+        isRunning = false;
+        startBtn.innerHTML = '<i class="fa-solid fa-play"></i> START TIMER';
+      } else {
+        isRunning = true;
+        startBtn.innerHTML = '<i class="fa-solid fa-pause"></i> PAUSE TIMER';
+        timerInterval = setInterval(() => {
+          if (timeRemainingSeconds > 0) {
+            timeRemainingSeconds--;
+            updateClockDisplay();
+            checkAlarms();
+          } else {
+            clearInterval(timerInterval);
+            isRunning = false;
+            startBtn.innerHTML = '<i class="fa-solid fa-play"></i> START TIMER';
+            playChime(true);
+            alert("Roast complete! Let your chicken rest.");
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      isRunning = false;
+      document.getElementById('startBtn').innerHTML = '<i class="fa-solid fa-play"></i> START TIMER';
+      updateCalculations();
+    }
+
+    function checkAlarms() {
+      const elapsedSec = (totalMinutes * 60) - timeRemainingSeconds;
+      const elapsedMin = Math.floor(elapsedSec / 60);
+      const includeBasting = document.getElementById('bastingToggle').checked;
+
+      if (includeBasting && elapsedSec > 0 && elapsedSec % (bastingIntervalMinutes * 60) === 0) {
+        playChime(false);
+        navigator.vibrate?.([300, 100, 300]);
+        alert(`Time to Baste! It's been ${elapsedMin} minutes.`);
+      }
+    }
+
+    // Web Audio API Synth Alarm sound
+    function playChime(isDone) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isDone ? 'sawtooth' : 'sine';
+        osc.frequency.setValueAtTime(isDone ? 660 : 440, ctx.currentTime);
+        if (isDone) {
+          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.3);
+        } else {
+          osc.frequency.exponentialRampToValueAtTime(580, ctx.currentTime + 0.2);
+        }
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + (isDone ? 1.0 : 0.5));
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + (isDone ? 1.0 : 0.5));
+      } catch (e) { console.log(e); }
+    }
+
+    // Initialize
+    updateCalculations();
+
+    // PWA Install Prompt Logic
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBanner').style.display = 'flex';
+    });
+
+    document.getElementById('installBtn').addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+          document.getElementById('installBanner').style.display = 'none';
+        }
+        deferredPrompt = null;
+      }
+    });
+
+    // Register Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').then(() => {
+        console.log('Clucker PWA Service Worker Registered!');
+      });
+    }
+  </script>
+</body>
+</html>
